@@ -1,3 +1,4 @@
+<h2>Intro</h2>
 This translation of article describes a solution for performing routine procedures for filling out and storing form data in\from a SQL database. The code is complex. To understand it, you need to know the Qt framework well for QtGui, QtSql. And at least moderate C++.
 
 
@@ -7,33 +8,33 @@ For example:
 
 ```cpp
 
-	Form::Form(QObject* parent)	: QWidget(parent)
+Form::Form(QObject* parent)	: QWidget(parent)
+{
+	QSqlQuery query;
+	query.prepare( "SELECT firstname  " // + a lot more
+							  " FROM persons WHERE id = ?" );
+
+	const bool right = query.exec() && query.first(); 
+	Q_ASSERT( right ); // Mistake in SQL query
+
+	if( right )
 	{
-		QSqlQuery query;
-		query.prepare( "SELECT firstname  " // + a lot more
-								  " FROM persons WHERE id = ?" );
-
-		const bool right = query.exec() && query.first(); 
-		Q_ASSERT( right ); // Mistake in SQL query
-
-		if( right )
-		{
-			ui->firstnameEdit->setText( query.valie( 0 ).toString() );
-			/* And another fifty fields */
-		}
+		ui->firstnameEdit->setText( query.valie( 0 ).toString() );
+		/* And another fifty fields */
 	}
+}
 
-	~Form::Form()
-	{
-		QSqlQuery query;
-		query.prepare( "UPDATE persons SET firstname = :firstname " // + a lot more
-								 " WHERE id = :id" );
+~Form::Form()
+{
+	QSqlQuery query;
+	query.prepare( "UPDATE persons SET firstname = :firstname " // + a lot more
+							 " WHERE id = :id" );
 
-		query.bindValie( ":firstname", ui->firstnameEdit->text() );
-		/* Again, fifty fields */
-		const bool right = query.exec(); 
-		Q_ASSERT( right ); // Again mistaked in query
-	}
+	query.bindValie( ":firstname", ui->firstnameEdit->text() );
+	/* Again, fifty fields */
+	const bool right = query.exec(); 
+	Q_ASSERT( right ); // Again mistaked in query
+}
 
 ```
 
@@ -106,10 +107,10 @@ After successful experiments with <em>QLineEdit</em>, you can try any other widg
 
 <p> Contains all the "magic" functionality.
 <ul>
-	<li><strong>void setupForm( QWidget* fornPointer, const QString& defaultTableName );</strong>
+	<li id="setupForm"><strong>void setupForm( QWidget* fornPointer, const QString& defaultTableName );</strong>
 	Configures the form fields that have the <em>COLUMN_NAME_PROP</em> property defined to store data in the database after changing the focus of the input.<br/> 
 	<em>fornPointer</em> is a pointer to the form you want to configure. You can associate this class with the form class, both by inheritance and by aggregation. Here for universality, the pointer to the form that you need to configure must be passed explicitly.<br/>
-	<em id="setupForm">defaultTableName</em> - SQL table "by default". If the field does not have a property "t"(<em>TABLE_NAME_PROP</em>), then <em>defaultTableName</em> is written to this property.
+	<em>defaultTableName</em> - SQL table "by default". If the field does not have a property "t"(<em>TABLE_NAME_PROP</em>), then <em>defaultTableName</em> is written to this property.
 Thus, the form will have a certain table "by default". Which should not be explicitly specified in the properties of the widget.
 	</li>
 	<li><strong>void fillForm(const QVariant& tableRecordId, const QString &tableName /*= QString::null */)</strong>
@@ -176,11 +177,11 @@ The difference here is that the combobox itself works with "foreign key". The na
 ui->countryLabel->setProperty( WidgetHelpers::COLUMN_NAME_PROP, COUNTRY_NAME_COLUMN );
 ui->countryLabel->setProperty( WidgetHelpers::TABLE_NAME_PROP, COUNTRY_TABLE_NAME );
 ```
-    
+
 Sense in this special there. Simply an example that so too it is possible to fill property. You can comment out these lines and define them through the editor for forms. This setting of property is meaningful only up to <em>setupForm()</em>.</p>
 
 <h2>"Profit"</h2>
 <p>Immediately after the development of all this. Suddenly, new opportunities began to emerge. One of them is the output of additional debugging information about the field in the tooltips to the widget. When you hover the cursor on the widget, something like <em>"t = persons, c = skype, id = 3" appears</em>. What is the table, column and primary key of the row that filled this field. In this case, original tips, if they are static. Do not go anywhere. Dynamic, too, tie is not a problem. I think it will be a most contributed feature for the testers.</p>
-<h2>QDataMapper</h2>
-<p>Of course, such a solution seems to be a bit "bicycle" compared to using the <em>QDataMapper</em>-based solution. I confess I tried to use this class. But he did not want to work tritely. You can certainly dig into the Qt sources and find out what is there. In this case, the solution could be a patch for Qt or its own implementation of the mapper. Which did not suit me at all. I just wanted to specify the column names for the widget in QtDesigner. This is very obvious and does not clutter up the form implementation file. <em>QDataMapper</em> is not exactly the same. It is necessary to link the column in the model and the widget with handles. At the same time I have to use the unreliable model <em>QSqlTableModel.</em> I have it working with SQLite. But in Qt there is not one SQLite. It is unclear what tricks these models will throw out with other bases. And I wanted to make a universal solution. Then, <em>QDataMapper</em> will not support <em>QComboBox</em> and <em>QRadioButton</em>, as I do.
+<h2>QDataWidgetMapper</h2>
+<p>Of course, such a solution seems to be a bit "bicycle" compared to using the <em>QDataWidgetMapper</em>-based solution. I confess I tried to use this class. But he did not want to work tritely. You can certainly dig into the Qt sources and find out what is there. In this case, the solution could be a patch for Qt or its own implementation of the mapper. Which did not suit me at all. I just wanted to specify the column names for the widget in QtDesigner. This is very obvious and does not clutter up the form implementation file. <em>QDataWidgetMapper</em> is not exactly the same. It is necessary to link the column in the model and the widget with handles. At the same time I have to use the unreliable model <em>QSqlTableModel.</em> I have it working with SQLite. But in Qt there is not one SQLite. It is unclear what tricks these models will throw out with other bases. And I wanted to make a universal solution. Then, <em>QDataWidgetMapper</em> will not support <em>QComboBox</em> and <em>QRadioButton</em>, as I do.
 </p>
