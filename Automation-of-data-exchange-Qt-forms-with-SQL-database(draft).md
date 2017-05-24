@@ -5,36 +5,36 @@ This translation of article describes a solution for performing routine procedur
 <h2>History</h2>
 <p>As that time I had to work on a project written in Qt. The backend was the most common SQL database. The application looked like an address book. But there were about a hundred different Qt forms and dialogues. All these forms were served with a simple C ++ code. Which simply takes the data from the database, just pushes them through the simple fields. And then, when you close the form, it simply saves to the database.</p>
 For example:
-<source lang="cpp">
-	Form::Form(QObject* parent)	: QWidget(parent)
-	{
-		QSqlQuery query;
-		query.prepare( "SELECT firstname  " // + a lot more
-								  " FROM persons WHERE id = ?" );
 
-		const bool right = query.exec() && query.first(); 
-		Q_ASSERT( right ); // Mistake in SQL query
+`Form::Form(QObject* parent)	: QWidget(parent)`
+	`{`
+		`QSqlQuery query;`
+		`query.prepare( "SELECT firstname  " // + a lot more`
+								  `" FROM persons WHERE id = ?" );`
 
-		if( right )
-		{
-			ui->firstnameEdit->setText( query.valie( 0 ).toString() );
-			/* And another fifty fields */
-		}
-	}
+		`const bool right = query.exec() && query.first(); `
+		`Q_ASSERT( right ); // Mistake in SQL query`
 
-	~Form::Form()
-	{
-		QSqlQuery query;
-		query.prepare( "UPDATE persons SET firstname = :firstname " // + a lot more
-								 " WHERE id = :id" );
+		`if( right )`
+		`{`
+			`ui->firstnameEdit->setText( query.valie( 0 ).toString() );`
+			`/* And another fifty fields */`
+		`}`
+	`}`
 
-		query.bindValie( ":firstname", ui->firstnameEdit->text() );
-		/* Again, fifty fields */
-		const bool right = query.exec(); 
-		Q_ASSERT( right ); // Again mistaked in query
-	}
+	`~Form::Form()`
+	`{`
+		`QSqlQuery query;`
+		`query.prepare( "UPDATE persons SET firstname = :firstname " // + a lot more`
+								 `" WHERE id = :id" );`
 
-</source>
+		`query.bindValie( ":firstname", ui->firstnameEdit->text() );`
+		`/* Again, fifty fields */`
+		`const bool right = query.exec(); `
+		`Q_ASSERT( right ); // Again mistaked in query`
+	`}`
+
+
 <p>Everything was good for a while. But began to appear suspicions that something is wrong here. At least because <em>'firstname'</em> was mentioned twice in queries. At first glance, it's nothing to worry about. The second <em>'firstname'</em> could be rendered into a static variable. But it was not all that. It seems the code works. But something here needs to be radically changed. </p>
 And now, they entrusted me with the creation of regular forms, with a regular bunch of fields. Because the sadness from the code above has accumulated a lot. I decided to realize my wildest dreams and desires.</p>
 <br/>
@@ -144,19 +144,19 @@ A good example of filling a form with data from several tables is <em>AddressBoo
 <p> Now, for better mastery, we'll analyze the most horrible and confusing example. </p>
 <p> The <em>addressbookmainwindow.ui</em> form has <emx>QComboBox ui->countryCombo</em>. To see it you need to comment out <em>ui->countryCombo->hide();</em> To fill it with data from the database. You must fill in the fields associated with the "address" table. Then there is <em>ui->countryLabel</em>. For him, you need to fill in the fields associated with the "country" table. </p>
   This is done like this:
-<source lang="cpp">
-void AddressBookMainWindow::updateForm()
-{
-	// Some code missing
 
-	m_widgetHelpers.fillForm( id );
-	const QVariant addressId = m_widgetHelpers.getFieldValie( PERSONS_TABLE_NAME, ADDRESS_FK_COL_NAME );
-	setAddress( addressId );
-	m_widgetHelpers.fillForm( addressId, ADDRESS_TABLE_NAME );
-	const QVariant countryId( m_widgetHelpers.getFieldValie( ADDRESS_TABLE_NAME, COUNTRY_FK_COL_NAME ) );
-	m_widgetHelpers.fillForm( countryId, COUNTRY_TABLE_NAME );
-}
-</source>
+`void AddressBookMainWindow::updateForm()`
+`{`
+	`// Some code missing`
+
+	`m_widgetHelpers.fillForm( id );`
+	`const QVariant addressId = m_widgetHelpers.getFieldValie( PERSONS_TABLE_NAME, ADDRESS_FK_COL_NAME );`
+	`setAddress( addressId );`
+	`m_widgetHelpers.fillForm( addressId, ADDRESS_TABLE_NAME );`
+	`const QVariant countryId( m_widgetHelpers.getFieldValie( ADDRESS_TABLE_NAME, COUNTRY_FK_COL_NAME ) );`
+	`m_widgetHelpers.fillForm( countryId, COUNTRY_TABLE_NAME );`
+`}`
+
 <ol>
 <li>First, you call <em>m_widgetHelpers.setupForm (this, PERSONS_TABLE_NAME);</em> in the constructor</li>
 <li>The first line of the <em>m_widgetHelpers.fillForm(id);</em> populates the form with the default table data (<em><a href="#setupForm">defaultTableName</a></em> In the <em>setupForm()</em>). In our case, this is "persons"<em>(PERSONS_TABLE_NAME).</em> The same function adds (or replaces) the necessary SQL string <em>(QSqlRecord)</em> to the cache (<em>m_tablesRecords</em>)</li>
@@ -170,10 +170,10 @@ void AddressBookMainWindow::updateForm()
 </ol>
 The difference here is that the combobox itself works with "foreign key". The name of the column is "countryid" <em>(COUNTRY_FK_COL_NAME)</em> from the table "address" <em>(ADDRESS_TABLE_NAME).</em> Whereas for <em>ui->countryLabel</em> add a row from the "country" table to the cache (which is done implicitly). And only then fill the widget with data from the cache. It turns out that <em>fillForm(countryId, COUNTRY_TABLE_NAME);</em> is only needed for <em>ui->countryLabel</em>. Of course, two fields that lead the country are not needed in the neighborhood. Therefore, one of them was hidden. </p>
 <p> <em>ui->countryLabel</em> is filled in thanks to the property "c" and "t". This property does not exist in the widget in <em>addressbookmainwindow.ui</em>. They are set programmatically.
-<source lang="cpp">
-	ui->countryLabel->setProperty( WidgetHelpers::COLUMN_NAME_PROP, COUNTRY_NAME_COLUMN );
-	ui->countryLabel->setProperty( WidgetHelpers::TABLE_NAME_PROP, COUNTRY_TABLE_NAME );
-</source>
+
+`ui->countryLabel->setProperty( WidgetHelpers::COLUMN_NAME_PROP, COUNTRY_NAME_COLUMN );`
+`ui->countryLabel->setProperty( WidgetHelpers::TABLE_NAME_PROP, COUNTRY_TABLE_NAME );`
+
 Sense in this special there. Simply an example that so too it is possible to fill property. You can comment out these lines and define them through the editor for forms. This setting of property is meaningful only up to <em>setupForm()</em>.</p>
 
 <h2>"Profit"</h2>
